@@ -76,7 +76,86 @@
   }
 
   // The farm plan is the same derivation main.ts writes to board.json: category, chains, TVL and
-  // age decide the actions, the capital, the hold and every cost and time. No name is special-cased.
+  // age decide the actions, the capital, the hold and every cost and time. The board's head
+  // carries verified plans instead: FARM_OVERRIDES names each protocol's own vaults, pages and
+  // mechanics, checked against its docs in December 2026. The same table lives in lib/model.ts.
+  var FARM_OVERRIDES = {
+    'steakhouse-financial': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into Steakhouse Prime USDC on Base in the Morpho app and keep the vault shares.', cost: '$' + capital + ' of capital and about $1 of Base gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into Steakhouse High Yield USDC on Base, a different Steakhouse vault with wider collateral.', cost: '$' + Math.round(capital / 2) + ' of capital and about $1 of Base gas', time: '10 minutes' },
+      { text: 'Repeat the position in Steakhouse Prime Instant USDC on Ethereum, so the wallet holds Steakhouse vaults on two chains.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '15 minutes' }
+    ]; } },
+    'gauntlet': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into Gauntlet USDC Prime on Base in the Morpho app and keep the vault shares.', cost: '$' + capital + ' of capital and about $1 of Base gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into Gauntlet USDT Prime on Base, so the wallet holds a second Gauntlet vault in another asset.', cost: '$' + Math.round(capital / 2) + ' of capital and about $1 of Base gas', time: '10 minutes' },
+      { text: 'Repeat the main position in Gauntlet USDC Prime on Ethereum, so the wallet holds Gauntlet vaults on two chains.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '15 minutes' }
+    ]; } },
+    'veda': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + " of USDC into Kraken Earn's stablecoin vault, which runs on Veda BoringVaults, and keep the receipt token.", cost: '$' + capital + ' of capital and about $8 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into a different Veda-powered vault through the same partner app, such as a BTC vault.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' },
+      { text: 'Do not deposit again just before you want out: each deposit re-locks the whole Veda position for a short vault-configured period.', cost: 'nothing but the wait', time: '5 minutes to check' }
+    ]; } },
+    'usdd': { steps: function (capital) { return [
+      { text: 'Swap $' + capital + ' of USDT for USDD 1:1 through the Peg Stability Module on Tron, keeping TRX in the wallet for Tron energy fees.', cost: '$' + capital + ' of capital and a little TRX for energy', time: '15 minutes to set up' },
+      { text: 'Supply the USDD to JustLend DAO on Tron so it earns the supply rate.', cost: 'the $' + capital + ' stays supplied', time: '10 minutes' },
+      { text: "Stake a second tranche of USDD through JustLend DAO's staking, checking the live rate before anything locks.", cost: '$' + Math.round(capital / 2) + ' of capital and a little TRX for energy', time: '10 minutes' }
+    ]; } },
+    'upshift': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into an Upshift vault on Ethereum at app.upshift.finance and keep the receipt token.', cost: '$' + capital + ' of capital and about $8 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into a different Upshift vault on Ethereum, such as an RWA vault, to show varied use.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' },
+      { text: "Read the vault's withdrawal terms before depositing: some Upshift vaults settle redemptions days after you ask.", cost: 'nothing but the read', time: '5 minutes' }
+    ]; } },
+    'bittensor-dtao': { steps: function (capital) { return [
+      { text: 'Buy TAO on an exchange and withdraw it to a Talisman or SubWallet wallet on the Bittensor network.', cost: '$' + capital + ' of capital and the exchange withdrawal fee', time: '20 minutes to set up' },
+      { text: "Stake the TAO into a subnet through the wallet's dTAO staking flow; the TAO buys that subnet's alpha token in its on-chain pool.", cost: 'the $' + capital + ' stays staked, plus about 0.05% in pool fees', time: '10 minutes' },
+      { text: 'Stake a second, smaller amount into the root network (subnet 0) to keep part of the position in plain TAO.', cost: '$' + Math.round(capital / 2) + ' of capital and a little TAO for fees', time: '10 minutes' }
+    ]; } },
+    'nonce-capital': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into a Nonce Capital Morpho vault on Ethereum in the Morpho app and keep the vault shares.', cost: '$' + capital + ' of capital and about $8 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into Midas liquidRESERVE on Optimism, a vault Nonce Capital curates, to hold a second chain.', cost: '$' + Math.round(capital / 2) + ' of capital and about $1 of gas', time: '10 minutes' },
+      { text: "Check the vault's withdrawable share in the Morpho app before adding more: only idle cash pays out in one transaction.", cost: 'nothing but the check', time: '5 minutes' }
+    ]; } },
+    'onre': { holdDays: 60, steps: function (capital) { return [
+      { text: 'Complete OnRe\'s KYC, then deposit $' + capital + ' of USDC in the OnRe app on Solana to mint ONyc.', cost: '$' + capital + ' of capital and about 0.05 SOL for fees', time: '20 minutes to set up' },
+      { text: 'Lend the ONyc on Kamino to earn the lending rate and a points multiplier on top of the reinsurance yield.', cost: 'the $' + capital + ' stays lent, plus a little SOL for fees', time: '10 minutes' },
+      { text: 'Check the ONyc NAV weekly: it rises as premiums accrue, so the token count stays flat while its value grows.', cost: 'nothing but the check', time: '5 minutes a week' }
+    ]; } },
+    'opentrade': { steps: function (capital) { return [
+      { text: 'Complete OpenTrade\'s KYC, then deposit $' + capital + ' of USDC into the Flexible Term USD Vault (XTBT) on Avalanche.', cost: '$' + capital + ' of capital and about $1 of gas', time: '20 minutes to set up' },
+      { text: 'Time any withdrawal before the 6pm GMT cut-off so it is repaid the same day.', cost: 'nothing but the timing', time: '5 minutes to check' },
+      { text: 'Deposit a second tranche into the USDC Money Market Fund Vault (XMMF) on Ethereum for a different underlying.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' }
+    ]; } },
+    'plume-vaults': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into a Nest vault on Ethereum, such as nTBILL or nALPHA, and keep the vault token.', cost: '$' + capital + ' of capital and about $8 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into a different Nest vault, such as nOPAL (BlackOpal LiquidStone II), for a different underlying.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' },
+      { text: 'Check the redemption window before depositing: most Nest vaults redeem in 1-4 days, but some take up to 90 days.', cost: 'nothing but the check', time: '5 minutes' }
+    ]; } },
+    'rockawayx': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into RockawayX USDC Prime (rxUSDCp) on Morpho on Ethereum and keep the shares.', cost: '$' + capital + ' of capital and about $8 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into RockawayX USDC Yield (rxUSDCy) on Morpho for RWA-backed collateral exposure.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' },
+      { text: 'Deposit a third tranche into the RockawayX RWA USDC vault on Kamino on Solana for reinsurance and payment-credit yield.', cost: '$' + Math.round(capital / 2) + ' of capital and a little SOL for fees', time: '15 minutes' }
+    ]; } },
+    'symbiotic': { steps: function (capital) { return [
+      { text: 'Stake ETH on Lido to get stETH, then wrap it to wstETH: Symbiotic vaults take wstETH, not stETH.', cost: '$' + capital + ' of capital and about $10 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit the wstETH into a Symbiotic vault on Ethereum in the Symbiotic app and keep the position.', cost: 'the $' + capital + ' stays restaked and about $8 of gas', time: '10 minutes' },
+      { text: 'Route a second tranche through Mellow to earn both Mellow Points and Symbiotic Points on the same deposit.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' }
+    ]; } },
+    'hyperithm': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into Hyperithm USDC Apex on Monad in the Morpho app and keep the vault shares.', cost: '$' + capital + ' of capital and about $1 of gas', time: '15 minutes to set up' },
+      { text: 'Deposit a second tranche into the Saturn USDC vault on Monad, also curated by Hyperithm.', cost: '$' + Math.round(capital / 2) + ' of capital and about $1 of gas', time: '10 minutes' },
+      { text: 'Open a second Hyperithm position on Ethereum as well, where it also curates vaults, so the wallet spans two chains.', cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '15 minutes' }
+    ]; } },
+    'k3-capital': { steps: function (capital) { return [
+      { text: 'Deposit $' + capital + ' of USDC into a K3 Capital Morpho vault on Monad in the Morpho app and keep the vault shares.', cost: '$' + capital + ' of capital and about $1 of gas', time: '15 minutes to set up' },
+      { text: "Deposit a second tranche into K3's ETH Maxi vault on Ethereum for wstETH and weETH-backed lending.", cost: '$' + Math.round(capital / 2) + ' of capital and about $8 of gas', time: '10 minutes' },
+      { text: "Check the fee on the vault's Morpho page before depositing: K3 takes about 5-10% of the yield as a performance fee.", cost: 'nothing but the check', time: '5 minutes' }
+    ]; } },
+    'hive-protocol': { steps: function (capital) { return [
+      { text: 'Bridge BTC to B² (BSquared) and stake it in Hive at hive.bsquared.network to earn B2 rewards.', cost: '$' + capital + ' of capital and the bridge fee', time: '20 minutes to set up' },
+      { text: 'Stake B2 tokens as well: Hive also pays rewards for staking B2.', cost: 'a little B2 and the staking transaction', time: '10 minutes' },
+      { text: 'Keep a little B2 in the wallet for B² network fees, and note the 1-day lock when you unstake.', cost: 'nothing but the B2 for fees', time: '5 minutes' }
+    ]; } }
+  };
   function chainOf(p) { return p.chains && p.chains.length > 0 ? p.chains[0] : 'its main chain'; }
   function secondChainOf(p) { return p.chains && p.chains.length > 1 ? p.chains[1] : null; }
   function capitalFor(p) {
@@ -127,16 +206,23 @@
     var chain = chainOf(p);
     var second = secondChainOf(p);
     var capital = capitalFor(p);
-    var hold = holdDaysFor(p.age_days);
+    var over = FARM_OVERRIDES[p.slug];
+    var hold = over && over.holdDays ? over.holdDays : holdDaysFor(p.age_days);
     var steps = [
-      { text: 'Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.', cost: 'under $3 of gas for the first transaction', time: '5 minutes' },
-      { text: actionFor(p, capital, chain), cost: '$' + capital + ' of capital and about $' + (capital >= 150 ? 8 : 4) + ' of gas', time: '15 minutes to set up' },
-      { text: secondActionFor(p, capital, chain), cost: 'about $' + (capital >= 150 ? 6 : 3) + ' of gas', time: '10 minutes' }
+      { text: 'Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.', cost: 'under $3 of gas for the first transaction', time: '5 minutes' }
     ];
-    if (second !== null) {
-      steps.push({ text: 'Repeat the main position on ' + second + ' as well, so the wallet is active on two of ' + p.name + "'s chains.", cost: '$' + Math.max(25, Math.round(capital / 2)) + ' of capital and about $4 of gas', time: '15 minutes' });
+    if (over) {
+      steps = steps.concat(over.steps(capital));
     } else {
-      steps.push({ text: 'Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote.', cost: 'about $2 of gas a week', time: '10 minutes a week' });
+      steps.push(
+        { text: actionFor(p, capital, chain), cost: '$' + capital + ' of capital and about $' + (capital >= 150 ? 8 : 4) + ' of gas', time: '15 minutes to set up' },
+        { text: secondActionFor(p, capital, chain), cost: 'about $' + (capital >= 150 ? 6 : 3) + ' of gas', time: '10 minutes' }
+      );
+      if (second !== null) {
+        steps.push({ text: 'Repeat the main position on ' + second + ' as well, so the wallet is active on two of ' + p.name + "'s chains.", cost: '$' + Math.max(25, Math.round(capital / 2)) + ' of capital and about $4 of gas', time: '15 minutes' });
+      } else {
+        steps.push({ text: 'Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote.', cost: 'about $2 of gas a week', time: '10 minutes a week' });
+      }
     }
     steps.push(
       { text: 'Hold the position for at least ' + hold + ' days so the activity is counted in more than one snapshot.', cost: 'the $' + capital + ' stays in the position', time: hold + ' days' },
@@ -357,7 +443,7 @@
           var tail = at >= 0 ? s.slice(at + 1) : '';
           return el('li', null, el('b', { text: action }), el('span', { class: 'cost', text: tail }));
         })),
-        el('p', { text: 'Two different on-chain actions, a weekly cadence and a hold window are what most airdrop snapshots reward. Never pay anyone to claim: a real claim costs gas, never a fee to a stranger.' })
+        el('p', { text: 'Two different on-chain actions, a weekly cadence and a hold window are what most airdrop snapshots reward. Never pay anyone to claim: a real claim costs gas, never a fee to a stranger.' + (FARM_OVERRIDES[row.slug] ? ' Steps 2\u20134 name this protocol\u2019s own vaults and pages, checked against its docs in December 2026.' : ' This plan follows the standard template for its category, chains, TVL and age.') })
       )
     );
   }
@@ -488,7 +574,7 @@
             el('tbody', null, multRows)
           )
         ),
-        el('p', { class: 'note', text: 'Data: ' + DATA.source + '. A protocol on this board records no token in that snapshot; that is the record, not proof it has none, and nothing here predicts whether or when a token launches.' })
+        el('p', { class: 'note', text: 'Data: ' + DATA.source + '. A protocol on this board records no token in that snapshot; that is the record, not proof it has none, and nothing here predicts whether or when a token launches. Farm plans for the board\u2019s top protocols name their own vaults and pages, checked against their docs; every other row follows one template from its category, chains, TVL and age.' })
       )
     );
   }

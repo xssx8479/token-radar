@@ -99,25 +99,25 @@ td.num, th.num { text-align: right; }
 .empty p { color: var(--muted); margin: 0 0 14px; }
 .button { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
 .button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
-.detail { border: 1px solid var(--accent); }
+.detail { border: 1px solid var(--accent); padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
 .detail-head { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
 .detail-head .kicker { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
-.detail-head h2 { font-size: 26px; margin: 4px 0 2px; }
+.detail-head h2 { font-size: 22px; margin: 4px 0 2px; }
 .detail-head .sub { color: var(--muted); margin: 0; }
 .detail-head .close { flex: none; }
-.equation { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
-.equation > div { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.equation { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+.equation > div { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
 .equation span { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
-.equation b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.equation b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .equation .hero { border-color: var(--accent); }
 .equation .hero b { color: var(--accent); }
-.detail-section { margin-top: 18px; }
-.detail-section h3 { font-size: 16px; margin: 0 0 8px; }
-.detail-section p { color: var(--muted); margin: 8px 0 0; font-size: 14px; }
+.detail-section { margin-top: 10px; }
+.detail-section h3 { font-size: 15px; margin: 0 0 6px; }
+.detail-section p { color: var(--muted); margin: 6px 0 0; font-size: 13px; }
 ol.steps { margin: 0; padding-left: 22px; }
-ol.steps li { margin: 10px 0; }
+ol.steps li { margin: 6px 0; line-height: 1.45; }
 ol.steps li b { font-weight: 600; }
-ol.steps .cost { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+ol.steps .cost { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .formula { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; overflow-x: auto; white-space: nowrap; }
 .sandbox { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 14px 0; }
 .sandbox .field input[type="range"] { width: 100%; accent-color: var(--accent); }
